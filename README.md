@@ -1,117 +1,78 @@
-# 🧠 Kidney Stone Detection AI – Classification & Object Detection
-Welcome to the Kidney Stone Detection project – an AI-powered system that classifies and localizes kidney stones in X-ray images using deep learning (CNN + YOLOv8).
+# Kidney Stone Detection from Ultrasound Images
 
-This project is part of the **IMT ChallengeHub** by [Mohammadreza Momeni](https://github.com/MrezaMomeni) and aims to showcase high-performance medical image classification using PyTorch and custom CNN models.
+A custom PyTorch CNN that classifies ultrasound images as stone or no stone, built on 9,416 ultrasound images from the Kidney Stone Classification and Object Detection dataset on Kaggle (IMT ChallengeHub).
 
-![](https://github.com/ahmadi-hossein/1--KidneyStone/blob/main/__results___31_0.png)
+## The honest headline
 
-## Introduction
+A random train/test split of this dataset reports 100% test accuracy. That number is wrong, and this repo exists to show why.
 
-Kidney stone detection is a critical step in urology and radiology. In this first phase, we focus on building a robust image classification model using state-of-the-art deep learning techniques. The goal is to accurately distinguish kidney stone images from normal X-rays, providing a foundation for precise object localization in the next phase.
+An exact and near-duplicate audit found 2,737 duplicate clusters covering 9,366 of the 9,416 images. Under a random split, 85.8% of test images also appear in training, so the model is tested on images it has already seen. After a cluster-based, leakage-free split, the same custom CNN scores 99.72% accuracy (Wilson 95% CI 99.27-99.89). The model is strong, but the 100% figure was evidence of leakage, not of a perfect model.
 
----
+## Leakage audit
 
-## 🔍 Problem Statement
+- Duplicate detection: MD5 exact matching plus perceptual-hash near-duplicate matching, clustered so no near-duplicate pair is split across train and test.
+- Leakage-free split: cluster-based split, so all images in a duplicate cluster stay on one side.
+- Acquisition-bias probe: after full deduplication (2,787 cluster representatives), a source-label probe still scores 89.59% against a 74.67% majority baseline, so acquisition signal survives deduplication. The dataset carries scanner and site signal that a model can lean on.
 
-Kidney stones are a common urological disorder. Detecting them accurately in medical images (e.g., CT scans, ultrasound) is crucial for timely treatment. This project builds a deep learning model to:
+The audit tooling is published separately as [leakage-audit](https://github.com/ahmadi-hossein/leakage-audit), with a live demo at https://leakage-audit.streamlit.app/
 
-- Classify images as **Stone / No Stone**
-- Enable reproducible detection with high accuracy
-- Visualize key metrics (confusion matrix, sample predictions)
+## Model
 
----
-
-## 🧠 Model Summary
-
-📌 Phase 1 – Image Classification (CNN)
 - Framework: PyTorch
-- Architecture: Custom CNN
-- Accuracy: ✅ 100% test accuracy
-- Augmentations: Albumentations
-- Outputs: Confusion matrix, sample predictions
-![](https://github.com/ahmadi-hossein/1--KidneyStone/blob/main/__results___6_1.png)
+- Architecture: custom CNN
+- Task: binary classification, stone vs no stone
+- Augmentation: Albumentations
+- Data: 9,416 ultrasound images
 
+## Results
 
+| Metric | Value |
+| --- | --- |
+| Test accuracy, random split (leaked) | 100% - inflated by duplicate leakage, do not cite |
+| Test accuracy, leakage-free split | 99.72% (Wilson 95% CI 99.27-99.89) |
+| Duplicate clusters | 2,737 clusters covering 9,366 of 9,416 images |
+| Test images leaked into train, random split | 85.8% |
 
-📌 Phase 2 – Object Detection (YOLOv8)
-- Framework: Ultralytics YOLOv8
-- Architecture: YOLOv8n
-- Accuracy: mAP@50 ≈ XX% (fill after training)
-- Labels: YOLO-formatted bounding boxes
-- Outputs: Annotated images, metrics, detection visuals
+## Figures
 
+Augmented ultrasound training samples:
 
----
+![Augmented ultrasound training samples](__results___31_0.png)
 
-## 📊 Results
+Sample predictions, Normal class:
 
-| Metric            | Value       |
-|-------------------|-------------|
-| Test Accuracy     | ✅ 100%     |
-| Confusion Matrix  | ✅ Included |
-| Sample Predictions| ✅ Visualized |
+![Sample predictions, Normal class](__results___6_1.png)
 
-You can find all results in the `outputs/` folder or within the notebook.
+## Object detection
 
----
+YOLOv8 detection experiments are in the notebook. No mAP figure is reported here because the detection results were not validated the same way as the classification results.
 
+## Paper
 
- Migrate to ResNet18 (Transfer Learning)
+This audit is written up as "Perfect Accuracy, Imperfect Evidence: A Duplicate-Leakage and Acquisition-Bias Audit of Ultrasound Kidney-Stone Detection", submitted to IICAI 2027 (Paper ID 1004, Track 3, under review).
 
- Integrate Grad-CAM for explainability
-
- Deploy via Streamlit or Gradio
-
- Evaluate on more real-world samples
-
-### 📂 Dataset
+## Dataset
 
 - Source: [Kidney Stone Dataset on Kaggle](https://www.kaggle.com/datasets/imtkaggleteam/kidney-stone-classification-and-object-detection)
-- Structure: `train/`, `test/`, `labels.csv`
-- Format: JPG + YOLO-formatted annotations
+- Format: JPG images with YOLO-formatted annotations
+- Note: the dataset has no patient IDs, so patient-level leakage could not be tested.
 
-### Technologies
-## 🔄 Pipeline Overview
+## Pipeline
 
-1. 📊 **Exploratory Data Analysis (EDA)**
-2. 🧪 **Data Augmentation** using Albumentations
-3. 🧹 **Data Preprocessing** and Normalization
-4. 🧠 **Model Design** (Custom CNN with Keras)
-5. 🎯 **Training & Evaluation**
-6. 🧾 **Results Visualization** (accuracy, loss, confusion matrix)
+1. Exploratory data analysis
+2. Duplicate and near-duplicate audit (MD5 + perceptual hash)
+3. Cluster-based, leakage-free train/test split
+4. Data augmentation with Albumentations
+5. Custom CNN design and training in PyTorch
+6. Evaluation with leakage-free metrics and an acquisition-bias probe
 
-All steps are implemented in [this Kaggle notebook](https://www.kaggle.com/code/ahmadihossein/kidney-stone-detection).
+## License
 
-## 📊 Results
-📌 Classification
-- Test Accuracy: ✅ 100%
-- Confusion Matrix: ✅ Perfect
-- Sample Predictions: ✅ Visualized
-
-📌 Object Detection (YOLOv8)
-- Training Epochs: 50
-- Model: YOLOv8n
-- mAP@50:  0.85 (or your real number)
-- Sample Detection:
-  ![](https://github.com/ahmadi-hossein/1--KidneyStone/blob/main/__results___101_0.png)
-  ![](https://github.com/ahmadi-hossein/1--KidneyStone/blob/main/download.png)
-
-## 🔜 Next Steps
-- ✅ Build image classifier using CNN → Done
-- ✅ Move to object detection using YOLOv8 → Done
-- 🔄 Explore transfer learning with YOLOv8m or YOLOv8l
-- 🔍 Compare with Faster R-CNN
-- 🔬 Add explainability (Grad-CAM or detection heatmaps)
-- 🚀 Deploy detection as a Streamlit or Gradio app
-
-
-### License / Contribution / Contact
-## 📄 License
 This project is licensed under the MIT License.
 
-## 📬 Contact
-Developed with ❤️ by Hossein Ahmadi
-🌐 Kaggle: ahmadihossein
-📧 Email: available upon request
+## Contact
 
-🌟 Star this project if you find it useful!
+Developed by Hossein Ahmadi
+
+- Kaggle: ahmadihossein
+- GitHub: ahmadi-hossein
